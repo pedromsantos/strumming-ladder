@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Nothing unpublished; address, link previews, in-page links, other sites, size
         run: python3 .github/scripts/check_page.py index.html
