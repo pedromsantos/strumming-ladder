@@ -3,8 +3,9 @@ name: Live page
 # After every GitHub Pages deploy, and every Monday: the page served is this commit's, compressed and small enough;
 # the old github.io address redirects; links to other sites answer (.github/scripts/check_live.py). Then Lighthouse CI
 # (.github/lighthouserc.json) holds the page to its budgets: accessibility, best practices and SEO at 100, layout
-# shift under 0.05, at most 200 KB transferred and 21,000 elements. Performance is reported, not enforced: it varies
-# with the machine that runs the test. The visit counter is blocked in Lighthouse's browser, so its runs are not
+# shift under 0.05, at most 200 KB transferred and 21,000 elements, and performance at 95 or more with at most 150 ms
+# of blocking time, in the median of its three runs: the first run on a cold runner can be much slower, and the median
+# still fails if two runs are slow. The visit counter is blocked in Lighthouse's browser, so its runs are not
 # counted as visits. The reports stay with the run (Actions, the run, Artifacts); nothing is uploaded elsewhere.
 
 on:
