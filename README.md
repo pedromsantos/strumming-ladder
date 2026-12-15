@@ -16,6 +16,16 @@ The author is a guitar student, not a teacher, and made these materials for thei
 
 `index.html` and `og.png` are generated files; edits made here by hand will be overwritten.
 
+## Checks
+
+The page is checked by the scripts in `.github/`. The tool versions are pinned, so a check gives the same answer every time.
+
+- **Every push and pull request** (`workflows/checks.yml`): `scripts/check_page.py` confirms that nothing unpublished is in the page, that its address, link-preview tags and picture are right, that every in-page link has a target, that it loads no script from another site but the visit counter, and that it stays under a size ceiling. Then the W3C Nu validator (offline) and html-validate check the HTML.
+- **After every GitHub Pages deploy, and every Monday** (`workflows/live.yml`): `scripts/check_live.py` confirms that the page served is this commit's, compressed and small enough, that the old github.io address redirects here, and that links to other sites still answer. Then Lighthouse CI (`lighthouserc.json`) holds the live page to accessibility, best practices and SEO at 100, layout shift under 0.05, at most 200 KB transferred and 21,000 elements. The visit counter is blocked in Lighthouse's browser, so its runs are not counted as visits; the reports are kept with each run.
+- **Before a push**, in a checkout with `git config core.hooksPath .github/hooks`: `hooks/pre-push` runs `check_page.py` on each commit being pushed.
+
+The generator runs `check_page.py`, an HTML lint and browser tests of the players before a new page is committed here.
+
 ## Licence
 
 © 2026 Pedro Santos. Text and diagrams are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/).

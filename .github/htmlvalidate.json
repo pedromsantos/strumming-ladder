@@ -1,0 +1,10 @@
+{
+  "extends": ["html-validate:recommended", "html-validate:a11y", "html-validate:document"],
+  "rules": {
+    "no-inline-style": "off",
+    "attr-quotes": "off",
+    "doctype-style": "off",
+    "require-sri": "off",
+    "heading-level": ["error", { "allowMultipleH1": true }]
+  }
+}

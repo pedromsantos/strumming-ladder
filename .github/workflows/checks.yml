@@ -1,0 +1,41 @@
+name: Checks
+
+# On every push and pull request: nothing unpublished is in the page; its address, link previews, in-page links,
+# scripts from other sites and size are right (.github/scripts/check_page.py); and its HTML is valid, by the W3C Nu
+# validator, offline, and by html-validate. Tool versions are pinned, so a run gives the same answer every time.
+# Rules switched off in .github/htmlvalidate.json: inline style (the page sets CSS custom properties per element);
+# unquoted attributes and <!doctype html> (valid HTML); subresource integrity (the visit counter's script changes);
+# a second <h1> (one per tab; the tabs not shown are hidden).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nothing unpublished; address, link previews, in-page links, other sites, size
+        run: python3 .github/scripts/check_page.py index.html
+
+      - name: W3C Nu validator, offline (errors fail)
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack --silent vnu-jar@26.12.12
+          tar -xzf vnu-jar-26.12.12.tgz
+          java -jar package/build/dist/vnu.jar --errors-only --format gnu "$GITHUB_WORKSPACE/index.html"
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: html-validate
+        run: deno run -A npm:html-validate@9.7.2 --config .github/htmlvalidate.json --formatter text index.html

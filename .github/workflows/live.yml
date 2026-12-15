@@ -1,0 +1,47 @@
+name: Live page
+
+# After every GitHub Pages deploy, and every Monday: the page served is this commit's, compressed and small enough;
+# the old github.io address redirects; links to other sites answer (.github/scripts/check_live.py). Then Lighthouse CI
+# (.github/lighthouserc.json) holds the page to its budgets: accessibility, best practices and SEO at 100, layout
+# shift under 0.05, at most 200 KB transferred and 21,000 elements. Performance is reported, not enforced: it varies
+# with the machine that runs the test. The visit counter is blocked in Lighthouse's browser, so its runs are not
+# counted as visits. The reports stay with the run (Actions, the run, Artifacts); nothing is uploaded elsewhere.
+
+on:
+  workflow_run:
+    workflows: [pages-build-deployment]
+    types: [completed]
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-page
+  cancel-in-progress: true
+
+jobs:
+  live:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Live page, old address, links to other sites
+        run: python3 .github/scripts/check_live.py
+
+      - name: Lighthouse CI
+        run: npx --yes @lhci/cli@0.17.0 autorun --config=.github/lighthouserc.json
+
+      - name: Keep the Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: .lighthouseci/reports
+          if-no-files-found: ignore
