@@ -6,10 +6,11 @@ public build before anything is committed.
 
 The page is generated from a larger source whose own page also holds material that is not published here. This is
 the last guard against a build that lets any of it through. It also checks the page's address and link-preview
-metadata, its link-preview picture, its in-page links, what it loads from other sites, and its size. Exits 1 with
-one line per problem.
+metadata, its link-preview picture, its in-page links, what it loads from other sites, its size, and the files that
+make it an app that works offline (its manifest, icons and service worker). Exits 1 with one line per problem.
 """
 import html.parser
+import json
 import os
 import re
 import struct
@@ -27,6 +28,9 @@ PRIVATE_TEXT = re.compile(r"bossanovaguitar|youtube\.com|youtu\.be", re.I)
 SCRIPT_HOSTS = {"gc.zgo.at"}
 MAX_BYTES = 1_800_000            # 1.49 MB on 2026-12-15
 OG_SIZE = (1200, 630)
+# The app: its manifest's icons (pixels and purpose) and the icon iOS uses (apple-touch-icon), beside the page.
+APP_ICONS = {("icon-192.png", 192, "any"), ("icon-512.png", 512, "any"), ("icon-maskable.png", 512, "maskable")}
+APPLE_ICON = ("apple-touch-icon.png", 180)
 
 
 class Page(html.parser.HTMLParser):
@@ -74,6 +78,15 @@ class Page(html.parser.HTMLParser):
 def host(url):
     m = re.match(r"^(?:https?:)?//([^/:?#]+)", url)
     return m.group(1).lower() if m else None
+
+
+def png_size(file):
+    """The width and height of a PNG file, or None when it is missing or not a PNG."""
+    try:
+        head = open(file, "rb").read(24)
+    except OSError:
+        return None
+    return struct.unpack(">II", head[16:24]) if head[:8] == b"\x89PNG\r\n\x1a\n" else None
 
 
 def check(path):
@@ -139,6 +152,39 @@ def check(path):
     # 6. size
     if len(raw) > MAX_BYTES:
         problems.append(f"size: {len(raw):,} bytes, over the ceiling of {MAX_BYTES:,}")
+
+    # 7. the app: installable, and offline once opened
+    here = os.path.dirname(os.path.abspath(path))
+    rel = lambda r: [l.get("href") for l in page.links if l.get("rel") == r]
+    if rel("manifest") != ["manifest.webmanifest"]:
+        problems.append(f"app: the manifest link is {rel('manifest')}, not ['manifest.webmanifest']")
+    try:
+        manifest_text = open(os.path.join(here, "manifest.webmanifest"), encoding="utf-8").read()
+        manifest = json.loads(manifest_text)
+    except (OSError, ValueError) as e:
+        problems.append(f"app: manifest.webmanifest missing or not JSON ({e})")
+        manifest_text, manifest = "", {}
+    for k, v in (("name", page.title.strip()), ("start_url", "./"), ("scope", "./"), ("display", "standalone")):
+        if manifest_text and manifest.get(k) != v:
+            problems.append(f"app: the manifest's {k} is {manifest.get(k)!r}, not {v!r}")
+    icons = {(i.get("src"), i.get("sizes"), i.get("purpose", "any")) for i in manifest.get("icons", [])}
+    for f, n, purpose in sorted(APP_ICONS):
+        if manifest_text and (f, f"{n}x{n}", purpose) not in icons:
+            problems.append(f"app: the manifest does not list {f} ({n}x{n}, {purpose})")
+        if png_size(os.path.join(here, f)) != (n, n):
+            problems.append(f"app: {f} is missing or not a {n} x {n} PNG")
+    if rel("apple-touch-icon") != [APPLE_ICON[0]]:
+        problems.append(f"app: the apple-touch-icon link is {rel('apple-touch-icon')}, not [{APPLE_ICON[0]!r}]")
+    if png_size(os.path.join(here, APPLE_ICON[0])) != (APPLE_ICON[1],) * 2:
+        problems.append(f"app: {APPLE_ICON[0]} is missing or not a {APPLE_ICON[1]} x {APPLE_ICON[1]} PNG")
+    try:
+        worker = open(os.path.join(here, "sw.js"), encoding="utf-8").read()
+    except OSError:
+        problems.append("app: sw.js, the service worker, is missing")
+        worker = ""
+    for name, text in (("manifest.webmanifest", manifest_text), ("sw.js", worker)):
+        if PRIVATE_HREF.search(text) or PRIVATE_TEXT.search(text):
+            problems.append(f"unpublished: {name} names something that is not published")
     return problems
 
 

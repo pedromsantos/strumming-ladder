@@ -1,0 +1,32 @@
+{
+  "name": "The Strumming Ladder",
+  "short_name": "Strumming Ladder",
+  "description": "117 guitar strumming patterns in 10 levels, from half notes to funk and swung sixteenths, 83 fingerpicking patterns and 30 bossa nova patterns, each with songs and a click track you can play in the browser.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "en",
+  "background_color": "#fbfbf8",
+  "theme_color": "#0b5cad",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

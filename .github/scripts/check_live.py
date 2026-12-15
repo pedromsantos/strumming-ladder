@@ -3,7 +3,8 @@
 
     python3 .github/scripts/check_live.py
 
-- The page and its link-preview picture that are served are the ones in this commit. GitHub Pages' cache keeps a
+- The page, its link-preview picture and its app files (manifest, icons, service worker) that are served are the
+  ones in this commit. GitHub Pages' cache keeps a
   page for up to ten minutes, so it waits until the new one is served, for fifteen minutes at most.
 - The page is served compressed, and small enough.
 - The old address, pedromsantos.github.io/strumming-ladder/, sends readers to this one with a 301.
@@ -52,7 +53,6 @@ def warn(text):
 
 
 page = open(os.path.join(ROOT, "index.html"), "rb").read()
-picture = open(os.path.join(ROOT, "og.png"), "rb").read()
 
 # 1. the page served is this commit's
 start = time.time()
@@ -67,9 +67,14 @@ while True:
     time.sleep(EVERY)
 if live != page:
     problems.append(f"deploy: after {WAIT // 60} minutes, {BASE} still serves a page other than this commit's index.html")
-status, _, served = get(BASE + "og.png")
-if served != picture:
-    problems.append("deploy: the og.png served is not this commit's")
+for name in ("og.png", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "icon-maskable.png",
+             "apple-touch-icon.png"):
+    try:
+        served = get(BASE + name + f"?check={int(time.time())}")[2]
+    except (urllib.error.URLError, OSError) as e:
+        served = str(e).encode()
+    if served != open(os.path.join(ROOT, name), "rb").read():
+        problems.append(f"deploy: the {name} served is not this commit's")
 
 # 2. compressed, and small enough
 status, headers, body = get(BASE, gz=True)
