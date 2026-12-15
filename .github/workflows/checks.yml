@@ -26,12 +26,12 @@ jobs:
       - name: Nothing unpublished; address, link previews, in-page links, other sites, size
         run: python3 .github/scripts/check_page.py index.html
 
-      - name: W3C Nu validator, offline (errors fail)
+      - name: W3C Nu validator, offline (errors and warnings fail)
         run: |
           cd "$RUNNER_TEMP"
           npm pack --silent vnu-jar@26.12.12
           tar -xzf vnu-jar-26.12.12.tgz
-          java -jar package/build/dist/vnu.jar --errors-only --format gnu "$GITHUB_WORKSPACE/index.html"
+          java -jar package/build/dist/vnu.jar --Werror --format gnu "$GITHUB_WORKSPACE/index.html"
 
       - uses: denoland/setup-deno@v2
         with:
